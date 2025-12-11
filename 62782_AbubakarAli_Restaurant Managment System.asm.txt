@@ -1,0 +1,238 @@
+; ===== Restaurant =====
+.model small
+.stack 100h
+.data
+
+; ===== Menu data =====
+Menu1      db '1. Burger   Rs. 55', 0dh,0ah, '$'
+Menu2      db '2. Pizza    Rs. 120', 0dh,0ah, '$'
+Menu3      db '3. Drink    Rs. 15', 0dh,0ah, '$'
+Newline    db 0dh,0ah, '$'
+
+Msgchoice  db 'Enter your Choice (1-3): $'
+Msgqty     db 'Enter Quantity: $'
+Msginvalid db 'Invalid Choice!$'
+Msgtotal   db 'Total Amount: Rs. $'
+Msgagain   db 0dh,0ah,'Do you want to Order Again? (1=yes, 0=no): $'
+Msgthanks  db 0dh,0ah,'Thank you for Visiting!$'
+
+; ===== Prices =====
+price1 dw 55
+price2 dw 120
+price3 dw 15
+
+; ===== Variables =====
+choice db ?
+qty    db ?
+total  dw ?
+again  db ?
+
+.code
+
+;================================
+;   Main Program
+;================================
+main proc 
+    
+    mov ax, @data
+    mov ds, ax
+
+start:  
+
+    call show_menu
+    call get_choice
+    call get_qty
+    call select_price
+    call show_total
+    call ask_again
+
+    cmp again, 1
+    je start
+
+    lea dx, Newline
+    mov ah, 9
+    int 21h
+
+    lea dx, Msgthanks
+    mov ah, 9
+    int 21h
+
+    mov ah, 4ch
+    int 21h
+    
+main endp
+
+;========================================
+; Function: Show Menu
+;========================================
+show_menu proc
+    lea dx, Newline
+    mov ah, 9
+    int 21h
+
+    lea dx, Menu1
+    mov ah, 9
+    int 21h
+
+    lea dx, Menu2
+    mov ah, 9
+    int 21h
+
+    lea dx, Menu3
+    mov ah, 9
+    int 21h
+    ret
+show_menu endp
+
+;===============================================
+; Function: Get Choice
+;===============================================
+get_choice proc
+    lea dx, Msgchoice
+    mov ah, 9
+    int 21h
+
+    mov ah, 1
+    int 21h
+    sub al, 30h
+    mov choice, al
+    ret
+get_choice endp
+
+;==================================
+; function: get qty
+;==================================
+get_qty proc
+    lea dx, Newline
+    mov ah, 9
+    int 21h
+
+    lea dx, Msgqty
+    mov ah, 9
+    int 21h
+
+    mov ah, 1
+    int 21h
+    sub al, 30h
+    mov qty, al
+    ret
+get_qty endp
+
+;=========================================================
+; Function: Select Price + Calculation
+;=========================================================
+select_price proc
+    mov al, choice
+    cmp al, 1
+    je Burger
+    cmp al, 2
+    je Pizza
+    cmp al, 3
+    je Drink
+    jmp Invalid
+
+Burger:
+    mov ax, price1
+    jmp calc
+
+Pizza:
+    mov ax, price2
+    jmp calc
+
+Drink:
+    mov ax, price3
+    jmp calc
+
+; ===== Correct Bill Calculation =====
+calc:
+    mov bx, 0
+    mov bl, qty
+    xor dx, dx
+    mul bx
+    mov total, ax
+    ret
+
+Invalid:
+    lea dx, Newline
+    mov ah, 9
+    int 21h
+
+    lea dx, Msginvalid
+    mov ah, 9
+    int 21h
+    ret
+select_price endp
+
+;==========================================
+; Function: show total
+;==========================================
+show_total proc
+    lea dx, Newline
+    mov ah, 9
+    int 21h
+
+    lea dx, Msgtotal
+    mov ah, 9
+    int 21h
+
+    mov ax, total
+    call print_dec16
+    ret
+show_total endp
+
+;================================
+; Function: Ask Again
+;================================
+ask_again proc
+    lea dx, Newline
+    mov ah, 9
+    int 21h
+
+    lea dx, Msgagain
+    mov ah, 9
+    int 21h
+
+    mov ah, 1
+    int 21h
+    sub al, 30h
+    mov again, al
+    ret
+ask_again endp
+
+;===================================
+; Print 16-Bit Decimal
+;===================================
+print_dec16 proc
+    cmp ax, 0
+    jne .not_zero
+    mov dl, '0'
+    mov ah, 2
+    int 21h
+    ret
+
+.not_zero:
+    push ax
+    xor cx, cx     
+
+.convert_loop:
+    xor dx, dx
+    mov bx, 10
+    div bx               
+    push dx             
+    inc cx
+    cmp ax, 0
+    jne .convert_loop
+
+.print_loop:
+    pop dx                
+    add dl, '0'
+    mov ah, 2
+    int 21h
+    dec cx
+    jnz .print_loop
+
+    pop ax               
+    ret
+print_dec16 endp
+
+end main
